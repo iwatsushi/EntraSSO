@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Entra ID SSO Sample</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background: #f5f5f5;
+      color: #333;
+    }
+    header {
+      background: #0078d4;
+      color: white;
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    header h1 { font-size: 18px; font-weight: 600; }
+    .user-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 14px;
+    }
+    .user-info .roles {
+      background: rgba(255,255,255,0.2);
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 12px;
+    }
+    button {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+    }
+    .btn-login {
+      background: white;
+      color: #0078d4;
+    }
+    .btn-logout {
+      background: rgba(255,255,255,0.15);
+      color: white;
+      border: 1px solid rgba(255,255,255,0.3);
+    }
+    .container {
+      max-width: 960px;
+      margin: 24px auto;
+      padding: 0 24px;
+    }
+    .card {
+      background: white;
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    .card h2 {
+      font-size: 16px;
+      margin-bottom: 12px;
+      color: #0078d4;
+    }
+    .card h2 .badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 10px;
+      margin-left: 8px;
+      font-weight: normal;
+      vertical-align: middle;
+    }
+    .badge-public { background: #e8f5e9; color: #2e7d32; }
+    .badge-viewer { background: #e3f2fd; color: #1565c0; }
+    .badge-editor { background: #fff3e0; color: #e65100; }
+    .badge-admin  { background: #fce4ec; color: #c62828; }
+    .result {
+      background: #f8f9fa;
+      border: 1px solid #e0e0e0;
+      border-radius: 4px;
+      padding: 12px;
+      font-family: "Cascadia Code", monospace;
+      font-size: 13px;
+      white-space: pre-wrap;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+    .action-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .btn-api {
+      background: #0078d4;
+      color: white;
+    }
+    .btn-api:hover { background: #106ebe; }
+    .btn-api:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+    .error { color: #c62828; }
+    .success { color: #2e7d32; }
+    #login-section {
+      text-align: center;
+      padding: 80px 20px;
+    }
+    #login-section h2 {
+      font-size: 24px;
+      margin-bottom: 8px;
+    }
+    #login-section p {
+      color: #666;
+      margin-bottom: 24px;
+    }
+    #login-section button {
+      background: #0078d4;
+      color: white;
+      font-size: 16px;
+      padding: 12px 32px;
+    }
+    .permission-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-top: 8px;
+    }
+    .permission-table th, .permission-table td {
+      border: 1px solid #e0e0e0;
+      padding: 8px 12px;
+      text-align: center;
+    }
+    .permission-table th { background: #f5f5f5; }
+    .check { color: #2e7d32; }
+    .cross { color: #c62828; }
+    #app-section { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Entra ID SSO Sample</h1>
+    <div id="header-right"></div>
+  </header>
+
+  <!-- Debug output -->
+  <div class="container">
+    <div class="card">
+      <h2>Debug Log</h2>
+      <pre id="debug-output" class="result" style="white-space:pre-wrap;">Loading...</pre>
+    </div>
+  </div>
+
+  <!-- Login screen -->
+  <div id="login-section" class="container">
+    <div class="card">
+      <h2>Microsoft Entra ID SSO Demo</h2>
+      <p>Entra ID でサインインし、ロールに応じた権限管理を体験できます</p>
+      <table class="permission-table">
+        <tr>
+          <th>操作</th><th>Viewer</th><th>Editor</th><th>Admin</th>
+        </tr>
+        <tr>
+          <td>データ閲覧 (GET /api/data)</td>
+          <td class="check">&#10003;</td><td class="check">&#10003;</td><td class="check">&#10003;</td>
+        </tr>
+        <tr>
+          <td>データ作成 (POST /api/data)</td>
+          <td class="cross">&#10007;</td><td class="check">&#10003;</td><td class="check">&#10003;</td>
+        </tr>
+        <tr>
+          <td>ユーザー管理 (GET /api/admin/users)</td>
+          <td class="cross">&#10007;</td><td class="cross">&#10007;</td><td class="check">&#10003;</td>
+        </tr>
+        <tr>
+          <td>データ削除 (DELETE /api/data/:id)</td>
+          <td class="cross">&#10007;</td><td class="cross">&#10007;</td><td class="check">&#10003;</td>
+        </tr>
+      </table>
+      <br />
+      <button id="login-btn" onclick="login()" disabled>初期化中...</button>
+    </div>
+  </div>
+
+  <!-- Authenticated app -->
+  <div id="app-section" class="container">
+    <!-- Profile -->
+    <div class="card">
+      <h2>Profile</h2>
+      <div id="profile-info"></div>
+    </div>
+
+    <!-- Public API -->
+    <div class="card">
+      <h2>Public API <span class="badge badge-public">認証不要</span></h2>
+      <div class="action-row">
+        <button class="btn-api" onclick="callApi('/api/public', 'public-result', false)">GET /api/public</button>
+      </div>
+      <div id="public-result" class="result">Click the button to test</div>
+    </div>
+
+    <!-- Data read (Viewer+) -->
+    <div class="card">
+      <h2>Data Read <span class="badge badge-viewer">Viewer / Editor / Admin</span></h2>
+      <div class="action-row">
+        <button class="btn-api" onclick="callApi('/api/data', 'data-result')">GET /api/data</button>
+      </div>
+      <div id="data-result" class="result">Click the button to test</div>
+    </div>
+
+    <!-- Data create (Editor+) -->
+    <div class="card">
+      <h2>Data Create <span class="badge badge-editor">Editor / Admin</span></h2>
+      <div class="action-row">
+        <button class="btn-api" onclick="createData()">POST /api/data</button>
+      </div>
+      <div id="create-result" class="result">Click the button to test</div>
+    </div>
+
+    <!-- Admin -->
+    <div class="card">
+      <h2>Admin Operations <span class="badge badge-admin">Admin Only</span></h2>
+      <div class="action-row">
+        <button class="btn-api" onclick="callApi('/api/admin/users', 'admin-result')">GET /api/admin/users</button>
+        <button class="btn-api" onclick="deleteData()">DELETE /api/data/1</button>
+      </div>
+      <div id="admin-result" class="result">Click the button to test</div>
+    </div>
+  </div>
+
+  <script src="/lib/msal-browser.min.js"></script>
+  <script src="authConfig.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

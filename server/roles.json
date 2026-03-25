@@ -1,0 +1,9 @@
+{
+  "_comment": "ユーザーのメールアドレスまたはObject IDでロールを割り当て。サーバー再起動不要（毎回読み込み）",
+  "roles": {
+    "admin@example.com": "Admin",
+    "editor@example.com": "Editor",
+    "viewer@example.com": "Viewer"
+  },
+  "default": "Viewer"
+}
